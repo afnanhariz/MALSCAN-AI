@@ -1,0 +1,18 @@
+# Ignore Virtual Environment
+.venv/
+env/
+venv/
+
+# Ignore Python Compiled files
+__pycache__/
+*.pyc
+
+# Ignore Security Keys (VERY IMPORTANT)
+firebase-credentials.json
+*.env
+
+# Ignore Large Data (Optional, if these are huge)
+training_data/
+
+# OS generated files
+.DS_Store

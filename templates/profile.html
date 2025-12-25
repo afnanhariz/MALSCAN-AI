@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile - MalScan AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <a href="/" class="logo">MalScan AI</a>
+            <div class="nav-links">
+                <a href="/"><i class="fas fa-home"></i> Home</a>
+                <a href="/history"><i class="fas fa-history"></i> History</a>
+                <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="profile-header">
+            <h1><i class="fas fa-user-circle"></i> {{ user.username }}</h1>
+            <p><i class="fas fa-envelope"></i> {{ user.email }}</p>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.total_scans }}</div>
+                <div class="stat-label">Total Scans</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.malicious_scans }}</div>
+                <div class="stat-label">Malicious Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.benign_scans }}</div>
+                <div class="stat-label">Benign Files</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.recent_scans }}</div>
+                <div class="stat-label">Last 7 Days</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

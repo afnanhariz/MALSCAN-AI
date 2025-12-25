@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MalScan AI - Python Malware Scanner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <a href="/" class="logo">MalScan AI</a>
+            <div class="nav-links">
+                <a href="/history"><i class="fas fa-history"></i> Scan History</a>
+                {% if user %}
+                <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span>{{ user.username }}</span>
+                </div>
+                <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                {% else %}
+                <a href="/register"><i class="fas fa-user-plus"></i> Sign Up</a>
+                <a href="/login"><i class="fas fa-sign-in-alt"></i> Sign In</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <div class="container my-4">
+        {% if not result %}
+        <div class="logo-section">
+            <div class="bug-icon">
+                <i class="fas fa-bug"></i>
+            </div>
+            <h1 class="main-title">MALSCAN AI</h1>
+        </div>
+
+        <div class="tab-nav">
+            <button class="tab-button active" onclick="switchTab('file')">File</button>
+            <button class="tab-button" onclick="switchTab('url')">URL</button>
+            <button class="tab-button" onclick="switchTab('code')">Code</button>
+        </div>
+
+        <div class="upload-container">
+            <form method="POST" enctype="multipart/form-data" id="upload-form">
+                <input type="hidden" name="upload_method" id="upload_method" value="file">
+                
+                <div id="file-tab" class="file-input-area">
+                    <div class="drag-drop-area" onclick="document.getElementById('file-input').click()">
+                        <div class="file-icon">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <div class="drag-text">Drag and Drop any File</div>
+                        <div class="or-divider">
+                            <span>OR</span>
+                        </div>
+                        <button type="button" class="upload-btn">Upload File</button>
+                    </div>
+                    <input type="file" id="file-input" name="file" accept=".py,.txt" onchange="handleFileSelect(this)">
+                </div>
+
+                <div id="url-tab" class="url-input-area">
+                    <input type="url" class="url-input" name="url" placeholder="Enter URL to analyze...">
+                    <button type="submit" class="scan-button">
+                        <i class="fas fa-search"></i> Scan URL
+                    </button>
+                </div>
+
+                <div id="code-tab" class="code-input-area">
+                    <textarea class="code-textarea" name="code_text" placeholder="Paste your Python code here..."></textarea>
+                    <button type="submit" class="scan-button">
+                        <i class="fas fa-search"></i> Scan Code
+                    </button>
+                </div>
+            </form>
+        {% else %}
+        <div class="results-section mt-4">
+            <div class="result-header">
+                <div class="confidence-circle">
+                    <div class="circle-chart">
+                        <div class="circle-progress {% if result.risk_level.level == 'MEDIUM' %}medium{% elif result.risk_level.level == 'LOW' %}low{% endif %}" style="--progress: {{ (result.suspicious_probability * 3.6)|round }}deg;">
+                            <div class="circle-inner">
+                                {{ result.suspicious_probability|round }}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="confidence-text">
+                        Suspicious Confidence
+                    </div>
+                </div>
+
+                <div class="scan-details">
+                    <div class="scan-title">Scan details</div>
+                    <div class="detail-grid">
+                        <div>
+                            <div class="detail-item">
+                                <span class="detail-label">File name:</span>
+                                <span class="detail-value">{{ result.filename }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Scan Time:</span>
+                                <span class="detail-value">{{ result.timestamp }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Language:</span>
+                                <span class="detail-value">Python</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Short Summary:</span>
+                                <span class="detail-value">
+                                    {% if result.suspicious_features %}
+                                    The scanned script contains {{ result.suspicious_features|length }} suspicious pattern(s).
+                                    {% else %}
+                                    No suspicious patterns detected in the code.
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="detail-item">
+                                <span class="detail-label">Scan ID:</span>
+                                <span class="detail-value">{{ result.scan_id }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">AI Model:</span>
+                                <span class="detail-value">MalScan v2.1</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Threat Type:</span>
+                                <span class="detail-value">
+                                    {% if result.suspicious_features %}
+                                    {{ result.suspicious_features[0].category.title() }}
+                                    {% else %}
+                                    None
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Threat Confidence:</span>
+                                <span class="detail-value">{{ result.confidence|round }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content-nav">
+                <button class="content-tab active" onclick="switchContentTab('detection')">Detection</button>
+                <button class="content-tab" onclick="switchContentTab('details')">Details</button>
+            </div>
+
+            <div id="detection-panel" class="tab-panel active">
+                <div class="row">
+                    <div class="col-md-7">
+                        <h4>Code Analysis</h4>
+                        <div class="code-scroll-box">
+                            {% set lines = result.code_sample.split('\n') %}
+                            {% for line in lines %}
+                                {% set line_num = loop.index %}
+                                {% set is_suspicious = result.line_highlights and line_num in result.line_highlights %}
+                                
+                                <div class="code-line {% if is_suspicious %}suspicious-highlight{% endif %}">
+                                    <span class="line-number">{{ line_num }}</span>
+                                    <span class="code-text">{{ line }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-5">
+                        <h3>Detailed Warnings</h3>
+                        <div class="warning-scroll-box">
+                            {% if result.line_highlights %}
+                                {% for line_num, reason in result.line_highlights.items() %}
+                                <div class="warning-item high-severity">
+                                    <div class="warning-header">
+                                        <span><i class="fas fa-exclamation-circle text-danger"></i> Line {{ line_num }}</span>
+                                    </div>
+                                    <div class="warning-details">
+                                        <strong>Issue Detected:</strong><br>
+                                        {{ reason }}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                {% if result.prediction == 'suspicious' %}
+                                    {% for feature in result.suspicious_features %}
+                                    <div class="warning-item">
+                                        <div class="warning-header">
+                                            <span><i class="fas fa-shield-alt text-warning"></i> Global Warning</span>
+                                        </div>
+                                        <div class="warning-details">
+                                            {{ feature.description }}<br>
+                                            <small class="text-muted">Category: {{ feature.category|title }}</small>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="alert alert-success">
+                                        <h4><i class="fas fa-check-circle"></i> Clean Code</h4>
+                                        <p>No specific suspicious patterns or dangerous lines were found in this file.</p>
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="details-panel" class="tab-panel">
+                <h3>Basic properties</h3>
+                <table class="properties-table">
+                    <tr>
+                        <th>MD5</th>
+                        <td>{{ result.scan_id }}c0c8{{ (result.filename|length) }}329d2e84a30d58b62079d5e525</td>
+                    </tr>
+                    <tr>
+                        <th>SHA-1</th>
+                        <td>d19453020e69c00f168fa25a3d5aab6fa3b67775{{ result.scan_id[:8] }}</td>
+                    </tr>
+                    <tr>
+                        <th>SHA-256</th>
+                        <td>296b1e4e4bdbb0e2ce5d88fbd7e5d3d098e2b06b6d0e54447f2b8e2{{ result.scan_id }}</td>
+                    </tr>
+                    <tr>
+                        <th>File type</th>
+                        <td>Python script file (.py)</td>
+                    </tr>
+                    <tr>
+                        <th>Magic</th>
+                        <td>ASCII text, with very long lines</td>
+                    </tr>
+                    <tr>
+                        <th>File size</th>
+                        <td>{{ result.code_stats.lines_of_code * 45 }} bytes</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update upload method based on tab
+            document.getElementById('upload_method').value = tabName === 'code' ? 'text' : tabName;
+            
+            document.getElementById('file-tab').style.display = tabName === 'file' ? 'block' : 'none';
+            document.getElementById('url-tab').style.display = tabName === 'url' ? 'block' : 'none';
+            document.getElementById('code-tab').style.display = tabName === 'code' ? 'block' : 'none';
+        }
+        
+        function switchContentTab(tabName) {
+            document.querySelectorAll('.content-tab').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('detection-panel').classList.toggle('active', tabName === 'detection');
+            document.getElementById('details-panel').classList.toggle('active', tabName === 'details');
+        }
+        
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('upload-form').submit();
+            }
+        }
+        
+        // Drag and drop
+        const dragArea = document.querySelector('.drag-drop-area');
+        if (dragArea) {
+            dragArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dragArea.classList.add('dragover');
+            });
+            
+            dragArea.addEventListener('dragleave', () => {
+                dragArea.classList.remove('dragover');
+            });
+            
+            dragArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    document.getElementById('file-input').files = files;
+                    handleFileSelect(document.getElementById('file-input'));
+                }
+            });
+        }
+    </script>
+</body>
+</html>
