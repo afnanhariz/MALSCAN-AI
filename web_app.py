@@ -30,10 +30,10 @@ except Exception as e:
 class MalScanWebService:
     def __init__(self):
         try:
-            self.model = joblib.load('malscan_model.joblib')
-            self.scaler = joblib.load('malscan_scaler.joblib')
+            self.model = joblib.load('models/malscan_model.joblib')
+            self.scaler = joblib.load('models/malscan_scaler.joblib')
             
-            with open('malscan_metadata.json', 'r') as f:
+            with open('models/malscan_metadata.json', 'r') as f:
                 self.metadata = json.load(f)
             
             self.feature_extractor = PythonMalwareFeatureExtractor()
@@ -476,6 +476,317 @@ def view_scan(scan_id):
     
     # CHANGED: Use render_template pointing to file
     return render_template('index.html', result=result, user=user)
+
+@app.route('/download_report/<scan_id>')
+@login_required
+def download_report(scan_id):
+    """Generate and download beautiful PDF report"""
+    from reportlab.lib.pagesizes import letter, A4
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+    from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle, Paragraph, 
+                                   Spacer, PageBreak, Image, HRFlowable)
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    from reportlab.pdfgen import canvas
+    from io import BytesIO
+    from flask import send_file
+    from datetime import datetime
+    
+    if not db:
+        flash('Database not available', 'warning')
+        return redirect(url_for('index'))
+    
+    scan = db.get_scan_by_id(scan_id)
+    if not scan:
+        flash('Scan not found', 'error')
+        return redirect(url_for('history'))
+    
+    # Create PDF in memory
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter,
+                           rightMargin=72, leftMargin=72,
+                           topMargin=72, bottomMargin=18)
+    
+    # Custom styles
+    styles = getSampleStyleSheet()
+    
+    # Title style
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Heading1'],
+        fontSize=24,
+        textColor=colors.HexColor('#dc3545'),
+        spaceAfter=30,
+        alignment=TA_CENTER,
+        fontName='Helvetica-Bold'
+    )
+    
+    # Heading style
+    heading_style = ParagraphStyle(
+        'CustomHeading',
+        parent=styles['Heading2'],
+        fontSize=16,
+        textColor=colors.HexColor('#2c3e50'),
+        spaceAfter=12,
+        spaceBefore=12,
+        fontName='Helvetica-Bold'
+    )
+    
+    # Subheading style
+    subheading_style = ParagraphStyle(
+        'CustomSubHeading',
+        parent=styles['Heading3'],
+        fontSize=12,
+        textColor=colors.HexColor('#34495e'),
+        spaceAfter=6,
+        fontName='Helvetica-Bold'
+    )
+    
+    # Body text style
+    body_style = ParagraphStyle(
+        'CustomBody',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#2c3e50'),
+        spaceAfter=6
+    )
+    
+    elements = []
+    
+    # ============= HEADER SECTION =============
+    # Logo/Icon placeholder (you can add actual logo here)
+    elements.append(Spacer(1, 0.2*inch))
+    
+    # Title
+    title = Paragraph("<b>🔒 MalScan AI</b>", title_style)
+    elements.append(title)
+    
+    subtitle = Paragraph("Python Malware Analysis Report", ParagraphStyle(
+        'subtitle',
+        parent=styles['Normal'],
+        fontSize=14,
+        textColor=colors.HexColor('#7f8c8d'),
+        alignment=TA_CENTER,
+        spaceAfter=20
+    ))
+    elements.append(subtitle)
+    
+    # Horizontal line
+    elements.append(HRFlowable(width="100%", thickness=2, 
+                              color=colors.HexColor('#dc3545'),
+                              spaceBefore=10, spaceAfter=20))
+    
+    # ============= SUMMARY BADGE =============
+    prediction = scan.get('prediction', 'unknown').upper()
+    confidence = float(scan.get('confidence', 0))
+    risk_level = scan.get('risk_level', 'UNKNOWN')
+    
+    # Determine colors based on risk
+    if risk_level == 'HIGH':
+        badge_color = colors.HexColor('#dc3545')  # Red
+        badge_text_color = colors.white
+    elif risk_level == 'MEDIUM':
+        badge_color = colors.HexColor('#ffc107')  # Yellow/Orange
+        badge_text_color = colors.black
+    elif risk_level == 'LOW':
+        badge_color = colors.HexColor('#28a745')  # Green
+        badge_text_color = colors.white
+    else:
+        badge_color = colors.HexColor('#6c757d')  # Gray
+        badge_text_color = colors.white
+    
+    # Summary box
+    summary_data = [[
+        Paragraph(f"<b>{prediction}</b>", ParagraphStyle(
+            'summary',
+            fontSize=14,
+            textColor=badge_text_color,
+            alignment=TA_CENTER
+        )),
+        Paragraph(f"<b>{confidence:.1f}%</b><br/>Confidence", ParagraphStyle(
+            'confidence',
+            fontSize=11,
+            textColor=badge_text_color,
+            alignment=TA_CENTER
+        )),
+        Paragraph(f"<b>{risk_level}</b><br/>Risk Level", ParagraphStyle(
+            'risk',
+            fontSize=11,
+            textColor=badge_text_color,
+            alignment=TA_CENTER
+        ))
+    ]]
+    
+    summary_table = Table(summary_data, colWidths=[2*inch, 2*inch, 2*inch])
+    summary_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), badge_color),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('PADDING', (0, 0), (-1, -1), 20),
+        ('ROUNDEDCORNERS', [10, 10, 10, 10]),
+    ]))
+    
+    elements.append(summary_table)
+    elements.append(Spacer(1, 0.3*inch))
+    
+    # ============= SCAN DETAILS SECTION =============
+    elements.append(Paragraph("📋 Scan Information", heading_style))
+    
+    scan_details_data = [
+        ['File Name:', scan.get('filename', 'N/A')],
+        ['Scan Date & Time:', scan.get('timestamp', 'N/A')],
+        ['Scan ID:', scan.get('scan_id', 'N/A')],
+        ['File Type:', 'Python Script (.py)'],
+        ['Scanner Version:', 'MalScan AI v2.1']
+    ]
+    
+    scan_table = Table(scan_details_data, colWidths=[2*inch, 4*inch])
+    scan_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f8f9fa')),
+        ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#2c3e50')),
+        ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
+        ('ALIGN', (1, 0), (1, -1), 'LEFT'),
+        ('FONTNAME', (0, 0), (0, -1), 'Times-Roman'),
+        ('FONTNAME', (1, 0), (1, -1), 'Times-Roman'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('PADDING', (0, 0), (-1, -1), 8),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#dee2e6')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ]))
+    
+    elements.append(scan_table)
+    elements.append(Spacer(1, 0.3*inch))
+    
+    # ============= CODE STATISTICS =============
+    code_stats = scan.get('code_stats', {})
+    if code_stats:
+        elements.append(Paragraph("📊 Code Statistics", heading_style))
+        
+        stats_data = [
+            ['Lines of Code', str(code_stats.get('lines_of_code', 'N/A'))],
+            ['Import Statements', str(code_stats.get('imports_count', 'N/A'))],
+            ['Function Definitions', str(code_stats.get('functions_count', 'N/A'))],
+            ['Cyclomatic Complexity', str(code_stats.get('complexity', 'N/A'))],
+            ['Character Entropy', str(code_stats.get('entropy', 'N/A'))]
+        ]
+        
+        stats_table = Table(stats_data, colWidths=[3*inch, 3*inch])
+        stats_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e9ecef')),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+            ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#2c3e50')),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Times-Roman'),
+            ('FONTNAME', (0, 1), (-1, -1), 'Times-Roman'),
+            ('FONTSIZE', (0, 0), (-1, -1), 12),
+            ('PADDING', (0, 0), (-1, -1), 10),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#dee2e6')),
+        ]))
+        
+        elements.append(stats_table)
+        elements.append(Spacer(1, 0.3*inch))
+    
+    # ============= DETECTED ISSUES =============
+    suspicious_features = scan.get('suspicious_features', [])
+    
+    elements.append(Paragraph("⚠️ Security Analysis", heading_style))
+    
+    if suspicious_features and len(suspicious_features) > 0:
+        for idx, feature in enumerate(suspicious_features, 1):
+            # Issue box
+            issue_data = [[
+                Paragraph(f"<b>Issue #{idx}: {feature.get('name', 'Unknown Issue')}</b>", 
+                         subheading_style),
+            ]]
+            
+            issue_table = Table(issue_data, colWidths=[6*inch])
+            issue_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#fff3cd')),
+                ('TEXTCOLOR', (0, 0), (-1, -1), colors.HexColor('#856404')),
+                ('PADDING', (0, 0), (-1, -1), 10),
+                ('ROUNDEDCORNERS', [5, 5, 5, 5]),
+            ]))
+            
+            elements.append(issue_table)
+            
+            # Description
+            desc = Paragraph(f"<b>Description:</b> {feature.get('description', 'No description available')}", 
+                           body_style)
+            elements.append(desc)
+            
+            # Category
+            category = Paragraph(f"<b>Category:</b> {feature.get('category', 'N/A').title()}", 
+                               body_style)
+            elements.append(category)
+            
+            # Value if available
+            if 'value' in feature:
+                value = Paragraph(f"<b>Detected Value:</b> {feature.get('value')}", 
+                                body_style)
+                elements.append(value)
+            
+            elements.append(Spacer(1, 0.15*inch))
+    else:
+        # No issues found - success message
+        clean_data = [[
+            Paragraph("✅ <b>No Security Issues Detected</b><br/>The analyzed code appears to be clean and safe.", 
+                     ParagraphStyle('clean',
+                                   parent=body_style,
+                                   fontSize=12,
+                                   textColor=colors.HexColor('#155724'),
+                                   alignment=TA_CENTER))
+        ]]
+        
+        clean_table = Table(clean_data, colWidths=[6*inch])
+        clean_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#d4edda')),
+            ('PADDING', (0, 0), (-1, -1), 15),
+            ('ROUNDEDCORNERS', [5, 5, 5, 5]),
+        ]))
+        
+        elements.append(clean_table)
+    
+    elements.append(Spacer(1, 0.3*inch))
+    
+    # ============= RECOMMENDATIONS =============
+    recommendations = scan.get('recommendations', [])
+    if recommendations and len(recommendations) > 0:
+        elements.append(Paragraph("💡 Recommendations", heading_style))
+        
+        for rec in recommendations:
+            bullet = Paragraph(f"• {rec}", body_style)
+            elements.append(bullet)
+        
+        elements.append(Spacer(1, 0.3*inch))
+    
+    # ============= FOOTER =============
+    elements.append(Spacer(1, 0.5*inch))
+    elements.append(HRFlowable(width="100%", thickness=1, 
+                              color=colors.HexColor('#dee2e6')))
+    
+    footer_text = Paragraph(
+        f"<i>Report generated by MalScan AI on {datetime.now().strftime('%Y-%m-%d at %H:%M:%S')}</i><br/>"
+        f"<i>This report is for informational purposes only. Always verify findings independently.</i>",
+        ParagraphStyle('footer',
+                      parent=styles['Normal'],
+                      fontSize=8,
+                      textColor=colors.HexColor('#6c757d'),
+                      alignment=TA_CENTER,
+                      spaceAfter=10)
+    )
+    elements.append(footer_text)
+    
+    # Build PDF
+    doc.build(elements)
+    buffer.seek(0)
+    
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f'malscan_report_{scan_id}.pdf',
+        mimetype='application/pdf'
+    )
 
 if __name__ == '__main__':
     if not scanner_service.is_loaded:

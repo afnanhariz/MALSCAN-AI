@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 MalScan AI - Firebase Database Manager
-Handles scan history and user authentication with Firebase
+Handles scan history, user authentication, and database maintenance.
 """
 
 import firebase_admin
@@ -9,6 +9,7 @@ from firebase_admin import credentials, firestore, auth
 from datetime import datetime
 import hashlib
 import json
+import sys
 
 class FirebaseDatabase:
     def __init__(self, credentials_path='firebase-credentials.json'):
@@ -313,27 +314,79 @@ class FirebaseDatabase:
                 'benign_scans': 0
             }
 
-# ==================== TESTING ====================
+    # ==================== MAINTENANCE TOOLS ====================
+
+    def migrate_legacy_scans(self):
+        """
+        Maintenance: Updates old scan records to include 
+        'suspicious_probability' and 'benign_probability' fields.
+        Run this manually when needed to fix old data.
+        """
+        print("\n🔧 Starting database migration (Fix Old Scans)...")
+        print("="*60)
+        
+        # Get scans to check
+        try:
+            scans = self.get_scan_history(limit=1000)
+            print(f"Scanning {len(scans)} records for missing fields...")
+            
+            count = 0
+            for scan in scans:
+                # Check if migration is needed (if new fields are missing)
+                if 'suspicious_probability' not in scan:
+                    confidence = scan.get('confidence', 0)
+                    scan_id = scan.get('scan_id') or scan.get('id')
+                    
+                    if scan_id:
+                        # Update the database
+                        self.db.collection('scans').document(scan_id).update({
+                            'suspicious_probability': confidence,
+                            'benign_probability': 100 - confidence
+                        })
+                        count += 1
+                        print(f"   ✅ Fixed: {scan.get('filename', 'Unknown')} (ID: {scan_id})")
+            
+            if count == 0:
+                print("\n✨ No updates needed. All files are already fixed!")
+            else:
+                print(f"\n✨ Migration complete. Updated {count} records.")
+            print("="*60 + "\n")
+            
+        except Exception as e:
+            print(f"❌ Migration failed: {e}")
+
+# ==================== TESTING & MAINTENANCE ====================
 
 if __name__ == '__main__':
-    print("Testing Firebase Database...")
+    print("\n🔥 Firebase Database Manager")
+    print("1. Test Connection & Show Stats")
+    print("2. Run Migration (Fix Old Scans)")
     
+    choice = input("\nEnter choice (1 or 2): ").strip()
+
     try:
         # Initialize database
         db = FirebaseDatabase()
-        
-        # Test database stats
-        print("\n📊 Database Stats:")
-        stats = db.get_database_stats()
-        print(f"   Total Users: {stats['total_users']}")
-        print(f"   Total Scans: {stats['total_scans']}")
-        print(f"   Malicious: {stats['malicious_scans']}")
-        print(f"   Benign: {stats['benign_scans']}")
-        
-        print("\n✅ Firebase connection test successful!")
-        
+
+        if choice == '1':
+            # Test database stats
+            print("\n📊 Database Stats:")
+            stats = db.get_database_stats()
+            print(f"   Total Users: {stats['total_users']}")
+            print(f"   Total Scans: {stats['total_scans']}")
+            print(f"   Malicious: {stats['malicious_scans']}")
+            print(f"   Benign: {stats['benign_scans']}")
+            print("\n✅ Firebase connection test successful!")
+
+        elif choice == '2':
+            # Run the migration
+            db.migrate_legacy_scans()
+            
+        else:
+            print("Invalid choice. Exiting.")
+
     except Exception as e:
-        print(f"\n❌ Firebase test failed: {e}")
+        print(f"\n❌ Operation failed: {e}")
         print("\nMake sure you have:")
         print("1. Created a Firebase project")
         print("2. Enabled Firestore Database")

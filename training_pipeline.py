@@ -20,7 +20,7 @@ import warnings
 warnings.filterwarnings('ignore')
 
 from feature_extractor import PythonMalwareFeatureExtractor
-from dataset_generator import SyntheticMalwareDatasetGenerator
+from script.dataset_generator import SyntheticMalwareDatasetGenerator
 
 
 class MalScanTrainingPipeline:

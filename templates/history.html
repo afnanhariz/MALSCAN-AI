@@ -7,6 +7,129 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        /* Filter Section Styles */
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .filter-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        .filter-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        .filter-group label {
+            display: block;
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .filter-group input, .filter-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .filter-group input:focus, .filter-group select:focus {
+            outline: none;
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+        
+        /* Action Buttons Styles */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .btn-view {
+            background: #007bff;
+            color: white;
+        }
+        .btn-view:hover {
+            background: #0056b3;
+            color: white;
+        }
+        .btn-download {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-download:hover {
+            background: #c82333;
+            color: white;
+        }
+        
+        /* Make table row not clickable where buttons are */
+        .table-row {
+            cursor: pointer;
+        }
+        .action-buttons {
+            cursor: default;
+        }
+        
+        /* Stats Section */
+        .stats-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #dc3545;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
 </head>
 <body>
     <div class="header">
@@ -26,6 +149,78 @@
         <h1 class="page-title">Scan History</h1>
         
         {% if scans %}
+        
+        <!-- Statistics Section -->
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-number" id="total-scans">{{ scans|length }}</div>
+                <div class="stat-label">Total Scans</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="high-risk">0</div>
+                <div class="stat-label">High Risk</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="medium-risk">0</div>
+                <div class="stat-label">Medium Risk</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="low-risk">0</div>
+                <div class="stat-label">Low Risk</div>
+            </div>
+        </div>
+        
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <div class="filter-title">
+                <i class="fas fa-filter"></i> Filter Scans
+            </div>
+            <div class="filter-controls">
+                <div class="filter-group">
+                    <label for="search-filename">
+                        <i class="fas fa-file"></i> Filename
+                    </label>
+                    <input type="text" id="search-filename" placeholder="Search by filename...">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="filter-date">
+                        <i class="fas fa-calendar"></i> Time Period
+                    </label>
+                    <select id="filter-date">
+                        <option value="">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="week">Last 7 Days</option>
+                        <option value="month">Last 30 Days</option>
+                        <option value="3months">Last 3 Months</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="filter-confidence">
+                        <i class="fas fa-percentage"></i> Min Confidence
+                    </label>
+                    <input type="number" id="filter-confidence" placeholder="0-100" min="0" max="100">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="filter-risk">
+                        <i class="fas fa-exclamation-triangle"></i> Risk Level
+                    </label>
+                    <select id="filter-risk">
+                        <option value="">All Levels</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+            </div>
+            <button class="reset-btn" onclick="resetFilters()">
+                <i class="fas fa-redo"></i> Reset Filters
+            </button>
+        </div>
+        
         <div class="history-table">
             <div class="table-header">
                 <div>Filename</div>
@@ -34,23 +229,27 @@
                 <div>Threat Type</div>
                 <div>Confidence</div>
                 <div>Threat Level</div>
-                <div></div>
+                <div>Actions</div>
             </div>
             
             {% for scan in scans %}
-            <div class="table-row" onclick="window.location='/scan/{{ scan.scan_id }}'">
-                <div>{{ scan.filename }}</div>
-                <div>{{ scan.timestamp }}</div>
-                <div>Python</div>
-                <div>
+            <div class="table-row scan-row" 
+                 data-filename="{{ scan.filename|lower }}"
+                 data-date="{{ scan.timestamp[:10] }}"
+                 data-confidence="{{ scan.confidence|round }}"
+                 data-risk="{{ scan.risk_level }}">
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">{{ scan.filename }}</div>
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">{{ scan.timestamp }}</div>
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">Python</div>
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">
                     {% if scan.suspicious_features %}
                         {{ scan.suspicious_features[0].category.title() }}
                     {% else %}
                         None
                     {% endif %}
                 </div>
-               <div>{{ scan.confidence|round }}%</div>
-                <div>
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">{{ scan.confidence|round }}%</div>
+                <div onclick="window.location='/scan/{{ scan.scan_id }}'">
                     {% if scan.risk_level == 'HIGH' %}
                     <span class="threat-badge threat-high">🔴 High</span>
                     {% elif scan.risk_level == 'MEDIUM' %}
@@ -59,10 +258,25 @@
                     <span class="threat-badge threat-low">🟢 Low</span>
                     {% endif %}
                 </div>
-                <div><i class="fas fa-eye"></i></div>
+                <div class="action-buttons" onclick="event.stopPropagation()">
+                    <a href="/scan/{{ scan.scan_id }}" class="action-btn btn-view" title="View Details">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                    <a href="/download_report/{{ scan.scan_id }}" class="action-btn btn-download" title="Download Report">
+                        <i class="fas fa-download"></i>
+                    </a>
+                </div>
             </div>
             {% endfor %}
         </div>
+        
+        <!-- No Results Message -->
+        <div id="no-results" style="display: none; text-align: center; padding: 40px;">
+            <i class="fas fa-search" style="font-size: 48px; color: #6c757d;"></i>
+            <h3 style="color: #6c757d; margin-top: 20px;">No scans match your filters</h3>
+            <p style="color: #adb5bd;">Try adjusting your filter criteria</p>
+        </div>
+        
         {% else %}
         <div class="history-table">
             <div class="empty-state">
@@ -76,5 +290,151 @@
         </div>
         {% endif %}
     </div>
+    
+    <script>
+        // Calculate statistics
+        document.addEventListener('DOMContentLoaded', function() {
+            const rows = document.querySelectorAll('.scan-row');
+            let highCount = 0, mediumCount = 0, lowCount = 0;
+            
+            rows.forEach(row => {
+                const risk = row.dataset.risk;
+                if (risk === 'HIGH') highCount++;
+                else if (risk === 'MEDIUM') mediumCount++;
+                else if (risk === 'LOW') lowCount++;
+            });
+            
+            document.getElementById('high-risk').textContent = highCount;
+            document.getElementById('medium-risk').textContent = mediumCount;
+            document.getElementById('low-risk').textContent = lowCount;
+        });
+        
+        // Filter functionality
+        const searchFilename = document.getElementById('search-filename');
+        const filterDate = document.getElementById('filter-date');
+        const filterConfidence = document.getElementById('filter-confidence');
+        const filterRisk = document.getElementById('filter-risk');
+        
+        function applyFilters() {
+            const filenameQuery = searchFilename?.value.toLowerCase() || '';
+            const dateQuery = filterDate?.value || '';
+            const confidenceQuery = filterConfidence?.value || '';
+            const riskQuery = filterRisk?.value || '';
+            
+            const rows = document.querySelectorAll('.scan-row');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                const filename = row.dataset.filename;
+                const date = row.dataset.date;
+                const confidence = parseFloat(row.dataset.confidence);
+                const risk = row.dataset.risk;
+                
+                let show = true;
+                
+                // Filename filter
+                if (filenameQuery && !filename.includes(filenameQuery)) {
+                    show = false;
+                }
+                
+                // Date filter (time period)
+                if (dateQuery) {
+                    const scanDate = new Date(date + 'T00:00:00'); // Parse as local date
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    let showDate = false;
+                    
+                    if (dateQuery === 'today') {
+                        // Get today's date in YYYY-MM-DD format (local time)
+                        const year = today.getFullYear();
+                        const month = String(today.getMonth() + 1).padStart(2, '0');
+                        const day = String(today.getDate()).padStart(2, '0');
+                        const todayStr = `${year}-${month}-${day}`;
+                        showDate = date === todayStr;
+                    } else if (dateQuery === 'yesterday') {
+                        const yesterday = new Date(today);
+                        yesterday.setDate(yesterday.getDate() - 1);
+                        const year = yesterday.getFullYear();
+                        const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+                        const day = String(yesterday.getDate()).padStart(2, '0');
+                        const yesterdayStr = `${year}-${month}-${day}`;
+                        showDate = date === yesterdayStr;
+                    } else if (dateQuery === 'week') {
+                        const weekAgo = new Date(today);
+                        weekAgo.setDate(weekAgo.getDate() - 7);
+                        showDate = scanDate >= weekAgo;
+                    } else if (dateQuery === 'month') {
+                        const monthAgo = new Date(today);
+                        monthAgo.setDate(monthAgo.getDate() - 30);
+                        showDate = scanDate >= monthAgo;
+                    } else if (dateQuery === '3months') {
+                        const threeMonthsAgo = new Date(today);
+                        threeMonthsAgo.setDate(threeMonthsAgo.getDate() - 90);
+                        showDate = scanDate >= threeMonthsAgo;
+                    }
+                    
+                    if (!showDate) show = false;
+                }
+                
+                // Confidence filter
+                if (confidenceQuery && confidence < parseFloat(confidenceQuery)) {
+                    show = false;
+                }
+                
+                // Risk level filter
+                if (riskQuery && risk !== riskQuery) {
+                    show = false;
+                }
+                
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+            
+            // Show/hide no results message
+            const noResults = document.getElementById('no-results');
+            const historyTable = document.querySelector('.history-table');
+            if (visibleCount === 0) {
+                if (historyTable) historyTable.style.display = 'none';
+                if (noResults) noResults.style.display = 'block';
+            } else {
+                if (historyTable) historyTable.style.display = 'block';
+                if (noResults) noResults.style.display = 'none';
+            }
+            
+            // Update total scans count
+            document.getElementById('total-scans').textContent = visibleCount;
+        }
+        
+        function resetFilters() {
+            if (searchFilename) searchFilename.value = '';
+            if (filterDate) filterDate.value = '';
+            if (filterConfidence) filterConfidence.value = '';
+            if (filterRisk) filterRisk.value = '';
+            applyFilters();
+            
+            // Reset statistics to original values
+            const rows = document.querySelectorAll('.scan-row');
+            let highCount = 0, mediumCount = 0, lowCount = 0;
+            
+            rows.forEach(row => {
+                const risk = row.dataset.risk;
+                if (risk === 'HIGH') highCount++;
+                else if (risk === 'MEDIUM') mediumCount++;
+                else if (risk === 'LOW') lowCount++;
+            });
+            
+            document.getElementById('total-scans').textContent = rows.length;
+            document.getElementById('high-risk').textContent = highCount;
+            document.getElementById('medium-risk').textContent = mediumCount;
+            document.getElementById('low-risk').textContent = lowCount;
+        }
+        
+        // Attach event listeners
+        if (searchFilename) searchFilename.addEventListener('input', applyFilters);
+        if (filterDate) filterDate.addEventListener('change', applyFilters);
+        if (filterConfidence) filterConfidence.addEventListener('input', applyFilters);
+        if (filterRisk) filterRisk.addEventListener('change', applyFilters);
+    </script>
 </body>
 </html>
