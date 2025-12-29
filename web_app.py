@@ -12,6 +12,8 @@ from feature_extractor import PythonMalwareFeatureExtractor
 import os
 from datetime import datetime
 import hashlib
+import requests
+from urllib.parse import urlparse
 from functools import wraps
 
 app = Flask(__name__)
@@ -244,6 +246,80 @@ class MalScanWebService:
 
 scanner_service = MalScanWebService()
 
+# ==================== NEW: URL FETCHING HELPER FUNCTION ====================
+
+def fetch_code_from_url(url):
+    """
+    Fetch Python code from a URL with comprehensive error handling.
+    
+    Args:
+        url (str): The URL to fetch code from
+        
+    Returns:
+        tuple: (success: bool, code_or_error: str, filename: str)
+    """
+    try:
+        # Validate URL format
+        parsed = urlparse(url)
+        if not parsed.scheme in ['http', 'https']:
+            return False, "Invalid URL: Must start with http:// or https://", "unknown.py"
+        
+        # Convert GitHub URLs to raw format if needed
+        if 'github.com' in url and 'raw.githubusercontent.com' not in url:
+            # Convert: github.com/user/repo/blob/main/file.py
+            # To: raw.githubusercontent.com/user/repo/main/file.py
+            url = url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/')
+            print(f"🔄 Converted to raw URL: {url}")
+        
+        # Set timeout and headers
+        headers = {
+            'User-Agent': 'MalScan-AI/1.0 (Python Malware Scanner)',
+            'Accept': 'text/plain, text/x-python, */*'
+        }
+        
+        print(f"🌐 Fetching code from: {url}")
+        
+        # Make the request with timeout
+        response = requests.get(url, headers=headers, timeout=10)
+        
+        # Check for HTTP errors
+        if response.status_code == 404:
+            return False, "❌ URL not found (404). Please check the URL and try again.", "unknown.py"
+        elif response.status_code == 403:
+            return False, "❌ Access forbidden (403). The URL may require authentication.", "unknown.py"
+        elif response.status_code >= 400:
+            return False, f"❌ HTTP Error {response.status_code}: Failed to fetch the URL.", "unknown.py"
+        
+        # Get the content
+        code = response.text
+        
+        # Validate that it's not empty
+        if not code or not code.strip():
+            return False, "❌ The URL returned empty content.", "unknown.py"
+        
+        # Check if it looks like Python code (basic validation)
+        if len(code) < 10:
+            return False, "❌ The fetched content is too short to be valid Python code.", "unknown.py"
+        
+        # Extract filename from URL
+        filename = parsed.path.split('/')[-1] if parsed.path else "fetched_code.py"
+        if not filename.endswith('.py'):
+            filename += '.py'
+        
+        print(f"✅ Successfully fetched {len(code)} characters from URL")
+        return True, code, filename
+        
+    except requests.exceptions.Timeout:
+        return False, "❌ Request timeout: The server took too long to respond.", "unknown.py"
+    except requests.exceptions.ConnectionError:
+        return False, "❌ Connection error: Unable to reach the URL. Check your internet connection.", "unknown.py"
+    except requests.exceptions.TooManyRedirects:
+        return False, "❌ Too many redirects: The URL redirected too many times.", "unknown.py"
+    except requests.exceptions.RequestException as e:
+        return False, f"❌ Request failed: {str(e)}", "unknown.py"
+    except Exception as e:
+        return False, f"❌ Unexpected error: {str(e)}", "unknown.py"
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -347,6 +423,27 @@ def index():
                     return redirect(url_for('index'))
                 filename = file.filename
                 code = file.read().decode('utf-8')
+
+             # URL FETCH (NEW)
+            elif upload_method == 'url':
+                url = request.form.get('url', '').strip()
+                
+                if not url:
+                    flash('Please enter a URL', 'danger')
+                    return redirect(url_for('index'))
+                
+                # Fetch code from URL
+                success, code_or_error, filename = fetch_code_from_url(url)
+                
+                if not success:
+                    # Show error message to user
+                    flash(code_or_error, 'danger')
+                    return redirect(url_for('index'))
+                
+                # Success! Use the fetched code
+                code = code_or_error
+                print(f"🌐 Code fetched from URL: {url}")
+                print(f"📄 Filename: {filename}")
             
             elif upload_method == 'text':
                 code = request.form.get('code_text', '')
@@ -371,6 +468,7 @@ def index():
         
         except Exception as e:
             flash(f'An error occurred: {str(e)}', 'danger')
+            print(f"❌ Error in index route: {e}")
     
     user = None
     if 'user_id' in session and db:
