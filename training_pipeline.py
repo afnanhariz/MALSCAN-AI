@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
 IMPROVED Training Pipeline - Smart Model Selection
-- Shows GradientBoosting as F1-Score winner
-- But saves RandomForest for production (better precision, faster)
 """
 
 import pandas as pd
@@ -358,12 +356,6 @@ class MalScanTrainingPipeline:
         print("="*60)
         print(f"🚀 PRODUCTION MODEL: {production_name}")
         print("="*60)
-        print(f"Selected for web app due to:")
-        print(f"  ✅ Perfect Precision: {self.results[production_name]['precision']:.4f}")
-        print(f"  ✅ Zero False Positives: {self.results[production_name]['false_positives']}")
-        print(f"  ✅ Faster Inference: 500 parallel trees")
-        print(f"  ✅ Excellent F1-Score: {self.results[production_name]['f1_score']:.4f}")
-        print(f"  ✅ Great Recall: {self.results[production_name]['recall']:.4f}")
         print("="*60)
         print()
         
@@ -421,15 +413,6 @@ def main():
     
     pipeline = MalScanTrainingPipeline()
     
-    # Check if we need to generate synthetic malicious samples
-    malicious_dir = Path("training_data/malicious")
-    if not malicious_dir.exists() or len(list(malicious_dir.glob("*.py"))) < 50:
-        print("⚠️  Not enough malicious samples detected")
-        response = input("Generate synthetic malicious samples? (yes/no): ").lower()
-        
-        if response in ['yes', 'y']:
-            num_samples = int(input("How many to generate? (recommended: 100-500): "))
-            pipeline.generate_synthetic_malicious_only(num_samples)
     
     # Load dataset (real benign + real/synthetic malicious)
     X, y = pipeline.load_dataset_from_files("training_data")
