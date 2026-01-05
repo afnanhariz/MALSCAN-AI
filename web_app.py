@@ -131,10 +131,10 @@ class MalScanWebService:
 # 21-60%: MEDIUM (Orange)
 # 61%+: HIGH (Red)
 
-            if suspicious_confidence >= 61:
+            if suspicious_confidence >= 51:
                 final_prediction = 'suspicious'
                 risk_level_data = {"level": "HIGH", "color": "danger", "icon": "🚨"}
-            elif suspicious_confidence >= 21:
+            elif suspicious_confidence >= 31:
                 final_prediction = 'suspicious'
                 risk_level_data = {"level": "MEDIUM", "color": "warning", "icon": "⚠️"}
             else:
