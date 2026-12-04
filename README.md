@@ -6,7 +6,7 @@
 
 > **Live Web App:** https://malscan-ai.onrender.com/ *(Hosted on Render — free tier instances may take ~30–60 seconds to wake up on first load.)*
 
-# MalScan AI: AI-Powered Tool for Malicious Source Code Detection# MalScan AI: AI-Powered Tool for Malicious Source Code Detection
+# MalScan AI: AI-Powered Tool for Malicious Source Code Detection
 
 **MalScan AI** is a web-based static application security testing (SAST) tool designed to detect malicious patterns and anomalies in Python (`.py`) source code **without executing the file**. Built as a Bachelor of Computer Science (Honours) Final Year Project (Project ID: `1569 D`) at the International Islamic University Malaysia (IIUM), it helps developers and learners identify potential security risks early in the development lifecycle.
 
