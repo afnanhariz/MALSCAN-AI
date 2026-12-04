@@ -14,5 +14,8 @@ firebase-credentials.json
 # Ignore Large Data (Optional, if these are huge)
 training_data/
 
+# Ignore other
+assets/
+
 # OS generated files
 .DS_Store
