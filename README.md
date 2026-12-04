@@ -32,6 +32,16 @@
 * **Functional Testing:** Validated across core test cases (`T-01` to `T-05`), including benign/malicious `.py` file classification, rejection of unsupported file types (e.g., `.txt`, `.exe`), sequential upload stability, and scan history retrieval.
 
 ---
+## Demo & Screenshots
+
+### MalScan AI Homepage
+![MalScan AI Scan Results](assets/homepage-malscan-ai.png)
+
+### Scan Results & Risk Confidence View
+![MalScan AI Code Analysis](assets/scanresult-malscan-ai.png)
+
+### Scan History Function
+![MalScan AI Code Analysis](assets/scanhistory-malscan-ai.png)
 
 ## Tech Stack
 * **Backend & ML:** Python, Flask, Scikit-learn, Pandas, Joblib
