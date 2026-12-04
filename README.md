@@ -2,9 +2,9 @@
   <img src="assets/logomalscan.png" alt="MalScan AI Logo" width="320" />
 </p>
 
-[![Live Demo on Render](https://malscan-ai.onrender.com/)
+[![Live Demo on Render](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://malscan-ai.onrender.com/)
 
-> **Live Web App:** [https://YOUR-RENDER-LINK](https://YOUR-RENDER-LINK) *(Hosted on Render — free tier instances may take ~30–60 seconds to wake up on first load.)*
+> **Live Web App:** https://malscan-ai.onrender.com/ *(Hosted on Render — free tier instances may take ~30–60 seconds to wake up on first load.)*
 
 # MalScan AI: AI-Powered Tool for Malicious Source Code Detection# MalScan AI: AI-Powered Tool for Malicious Source Code Detection
 
